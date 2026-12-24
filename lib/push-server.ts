@@ -1,6 +1,6 @@
 import 'server-only'
 import { Timestamp, type DocumentData, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
-import webpush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 import { adminDb } from './firebase/admin'
 import { isPushEndpoint, type PushPayload } from './notifications'
 import { fuelTypesFromDoc, intervalFromDoc } from './parse'
@@ -25,7 +25,7 @@ function configure() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   const privateKey = process.env.VAPID_PRIVATE_KEY
   if (!publicKey || !privateKey) throw new Error('Faltan las claves VAPID')
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', publicKey, privateKey)
+  setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', publicKey, privateKey)
   configured = true
 }
 
@@ -204,7 +204,7 @@ export async function sendToUser(uid: string, messages: PushPayload[]) {
       await Promise.all(
         messages.map(async msg => {
           try {
-            await webpush.sendNotification({ endpoint, keys }, JSON.stringify(msg), { TTL: 60 * 60 * 24, timeout: SEND_TIMEOUT_MS })
+            await sendNotification({ endpoint, keys }, JSON.stringify(msg), { TTL: 60 * 60 * 24, timeout: SEND_TIMEOUT_MS })
             sent++
             delivered.add(msg.tag)
           } catch (e) {
